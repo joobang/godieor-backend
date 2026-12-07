@@ -60,55 +60,33 @@ async function kobisMovieDetail(key: string, id: string): Promise<JsonObject> {
 }
 
 const KOBIS_PAGE_SIZE = 100;
-const KOBIS_MAX_PAGES_PER_WINDOW = 20;
+const KOBIS_MAX_PAGES_PER_YEAR = 500;
 
-function kobisMonthlyWindows(year: number): Array<{ start: string; end: string }> {
-  const firstDay = year === 2026 ? "2026-10-01" : `${year}-01-01`;
-  let cursor = DateTime.fromISO(firstDay, { zone: "utc" });
-  const yearEnd = DateTime.fromISO(`${year}-12-31`, { zone: "utc" });
-  if (!cursor.isValid || !yearEnd.isValid || cursor > yearEnd) return [];
-  const windows: Array<{ start: string; end: string }> = [];
-  while (cursor <= yearEnd) {
-    const monthEnd = cursor.endOf("month");
-    const end: DateTime = monthEnd > yearEnd ? yearEnd : monthEnd;
-    windows.push({ start: cursor.toISODate()!, end: end.toISODate()! });
-    cursor = end.plus({ days: 1 });
-  }
-  return windows;
-}
-
-async function kobisMovieListRange(key: string, start: string, end: string): Promise<JsonObject[]> {
-  const rows: JsonObject[] = [];
-  for (let page = 1; page <= KOBIS_MAX_PAGES_PER_WINDOW; page++) {
-    const url = new URL("https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieList.json");
-    url.searchParams.set("key", key);
-    url.searchParams.set("openStartDt", start.replaceAll("-", ""));
-    url.searchParams.set("openEndDt", end.replaceAll("-", ""));
-    url.searchParams.set("itemPerPage", String(KOBIS_PAGE_SIZE));
+async function kobisMovieListYear(key: string, year: number): Promise<JsonObject[]> {
+  const firstUrl = new URL("https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieList.json");
+  firstUrl.searchParams.set("key", key);
+  firstUrl.searchParams.set("openStartDt", String(year));
+  firstUrl.searchParams.set("openEndDt", String(year));
+  firstUrl.searchParams.set("itemPerPage", String(KOBIS_PAGE_SIZE));
+  firstUrl.searchParams.set("curPage", "1");
+  const firstResult = object((await getJson(firstUrl)).movieListResult);
+  if (!Array.isArray(firstResult.movieList)) throw new Error("INVALID_PROVIDER_RESPONSE");
+  const total = Number(firstResult.totCnt);
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error("INVALID_PROVIDER_RESPONSE");
+  const pageCount = Math.max(1, Math.ceil(total / KOBIS_PAGE_SIZE));
+  if (pageCount > KOBIS_MAX_PAGES_PER_YEAR) throw new Error("PROVIDER_PAGE_LIMIT");
+  const rows = firstResult.movieList.map(object);
+  for (let page = 2; page <= pageCount; page++) {
+    const url = new URL(firstUrl);
     url.searchParams.set("curPage", String(page));
-    const data = object((await getJson(url)).movieListResult);
-    if (!Array.isArray(data.movieList)) throw new Error("INVALID_PROVIDER_RESPONSE");
-    const pageRows = data.movieList.map(object);
-    rows.push(...pageRows);
-    if (pageRows.length < KOBIS_PAGE_SIZE) return rows;
-    if (page === KOBIS_MAX_PAGES_PER_WINDOW) {
-      if (start >= end) throw new Error("PROVIDER_PAGE_LIMIT");
-      const first = DateTime.fromISO(start, { zone: "utc" });
-      const last = DateTime.fromISO(end, { zone: "utc" });
-      const midpoint = first.plus({ days: Math.floor(last.diff(first, "days").days / 2) });
-      const split = midpoint.toISODate();
-      if (!split || split <= start || split >= end) throw new Error("PROVIDER_PAGE_LIMIT");
-      const nextDay = midpoint.plus({ days: 1 }).toISODate();
-      if (!nextDay) throw new Error("PROVIDER_PAGE_LIMIT");
-      return [
-        ...await kobisMovieListRange(key, start, split),
-        ...await kobisMovieListRange(key, nextDay, end),
-      ];
-    }
+    const result = object((await getJson(url)).movieListResult);
+    if (Number(result.totCnt) !== total || !Array.isArray(result.movieList))
+      throw new Error("INVALID_PROVIDER_RESPONSE");
+    rows.push(...result.movieList.map(object));
   }
-  throw new Error("PROVIDER_PAGE_LIMIT");
+  if (rows.length !== total) throw new Error("INVALID_PROVIDER_RESPONSE");
+  return rows;
 }
-
 /** KOBIS listings require confirmed major theatrical distributors in movie detail. */
 @Injectable()
 export class KobisAdapter implements ProviderAdapter {
@@ -123,9 +101,7 @@ export class KobisAdapter implements ProviderAdapter {
     const records = new Map<string, unknown>();
     const candidates = new Map<string, { title: string; day: string }>();
     for (const y of years) {
-      for (const window of kobisMonthlyWindows(y)) {
-        const items = await kobisMovieListRange(key, window.start, window.end);
-        for (const movie of items) {
+      for (const movie of await kobisMovieListYear(key, y)) {
           const id = text(movie.movieCd);
           const title = text(movie.movieNm);
           const day = dateOnly(text(movie.openDt));
@@ -140,7 +116,6 @@ export class KobisAdapter implements ProviderAdapter {
           })) continue;
           // The list reports companies without roles. Detail identifies actual distributors.
           candidates.set(id, { title, day });
-        }
       }
     }
     const pending = [...candidates.entries()];

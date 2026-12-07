@@ -107,6 +107,7 @@ export async function enrichTheatricalPosters({ pool, lookup, lookupKobis, apply
   const selected = [];
   const lookupFailureCodes = {};
   let lookupFailures = 0;
+  let staleKobisIds = 0;
   for (let start = 0; start < pending.length; start += 4) {
     const outcomes = await Promise.allSettled(pending.slice(start, start + 4).map(async (movie) => {
       const poster = await findTheatricalPoster(movie, lookup, lookupKobis);
@@ -114,6 +115,12 @@ export async function enrichTheatricalPosters({ pool, lookup, lookupKobis, apply
     }));
     for (const outcome of outcomes) {
       if (outcome.status === 'rejected') {
+        if (outcome.reason?.message === 'KOBIS_MOVIE_ID_MISMATCH') {
+          // A stale or invalid source ID cannot verify a poster. Skip it without
+          // blocking unrelated, independently verified poster candidates.
+          staleKobisIds++;
+          continue;
+        }
         lookupFailures++;
         const error = outcome.reason;
         const code = error instanceof PosterLookupError || validationCodes.has(error?.message)
@@ -130,9 +137,10 @@ export async function enrichTheatricalPosters({ pool, lookup, lookupKobis, apply
     beforeWithPoster: withPoster.size,
     matched: selected.length,
     ambiguousKobis: groups.size - pending.length,
+    staleKobisIds,
     lookupFailures,
     lookupFailureCodes,
-    unmatched: pending.length - selected.length - lookupFailures,
+    unmatched: pending.length - selected.length - lookupFailures - staleKobisIds,
     updated,
   };
 }

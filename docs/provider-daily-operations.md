@@ -2,7 +2,7 @@
 
 ## GitHub Actions 클라우드 배치 (2026-11-17)
 
-KOBIS 영화목록은 연도 전체를 한 번에 페이지 처리하지 않는다. 월별 날짜 구간으로 조회하며, 한 구간이 20페이지(2,000건)에 닿으면 날짜를 반으로 나눠 다시 조회한다. 하루 범위도 상한을 넘으면 `PROVIDER_PAGE_LIMIT`으로 실패해 불완전한 목록을 성공으로 게시하지 않는다. 날짜 구간 분할은 원자적 scope 게시와 기존 ID/이력 처리 방식을 유지한다.
+KOBIS `openStartDt`/`openEndDt` 필터는 `YYYY` 연도 단위다. 응답의 `totCnt`로 페이지 수를 계산해 `itemPerPage=100` 결과를 끝까지 읽고, 응답 총건수나 실제 행 수가 예상과 다르면 실패한다. 연도별 최대 500페이지를 안전 상한으로 두며 이를 넘으면 `PROVIDER_PAGE_LIMIT`으로 실패해 불완전한 목록을 게시하지 않는다. 게시 전 제품 시작일 조건을 적용하고, 원자적 scope 게시와 기존 ID/이력 처리는 유지한다.
 
 `.github/workflows/daily-collection.yml`은 매일 **08:30 KST** (`23:30 UTC` 전날) KOBIS·EPL·IGDB와 검토된 OTT 공개 일정 게시 파이프라인을 실행한다. GitHub Actions 예약 실행은 지연될 수 있다. 저장소 Actions 변수 `COLLECTION_SCHEDULE_ACTIVE`가 정확히 `true`일 때만 예약 수집 잡을 실행한다. 값을 두지 않으면 예약 잡은 건너뛴다. 수동 실행에는 이 변수가 필요하지 않다. Render Free 서버가 잠들어 있어도 Actions runner에서 Supabase에 직접 연결한다. 각 제공처의 실패를 격리하고 마지막 단계에서 실패 여부를 요약한다. 전체 작업 제한은 110분이다.
 
