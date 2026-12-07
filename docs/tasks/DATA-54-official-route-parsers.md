@@ -57,3 +57,8 @@ Node24 실행파일 `/private/tmp/godieor-data48/node-v24.22.3-darwin-arm64/bin/
 최신 미일치26행의 원인행렬과공식증거를 유지한다. 새원천없이 같은페이지를 작품별로 반복하지 말고, 번역·별칭배우/출연진부재/정확제목미발견의 공통식별 경로와 목표OTT첫날 증거를 유형별보강해 준비된전체배치를 검토/게시한다. 스폰지밥20/몰몬교주부들6의시즌미등재,나인투식스Netflix제공처미확인,공식날짜충돌/범위검토도 미해결이다. StreamPick을 수집입력으로 쓰거나 미확인 날짜를 제품에 추가할 사용자승인은 없다.
 
 ADR-020/LEARN-0021·backend README/reviewed-publish·공통6문서 갱신. 앱 원본의 동일revision DATA-54-2026-11-16을 backend/verifier에 복사했다. 앱개인pbxproj/backend.env.example/package.json/기존미추적감사2·테스트2 보존. 후속 독립리뷰는 구현대화/학습해설을 정답으로 주입하지 않는 별도컨텍스트로 원본근거·고정SHA·요구사항만 제공한다. 사용자학습평가 질문 해당없음(측정하지 않음).
+
+
+### DATA-88 correction · 2026-12-07
+
+The prior Gift reference to TVING P001793657 is incorrect: the official page resolves to “보검매직컬 시즌2.” The correct Gift program page is https://www.tving.com/contents/P001793412. It identifies Gift and lists episodes 1–2. The former reference is preserved above as historical evidence; do not reuse it as Gift identity. See DATA-88 for the paired TVING/Netflix release review.
