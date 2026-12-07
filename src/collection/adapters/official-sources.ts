@@ -59,6 +59,56 @@ async function kobisMovieDetail(key: string, id: string): Promise<JsonObject> {
   return info;
 }
 
+const KOBIS_PAGE_SIZE = 100;
+const KOBIS_MAX_PAGES_PER_WINDOW = 20;
+
+function kobisMonthlyWindows(year: number): Array<{ start: string; end: string }> {
+  const firstDay = year === 2026 ? "2026-10-01" : `${year}-01-01`;
+  let cursor = DateTime.fromISO(firstDay, { zone: "utc" });
+  const yearEnd = DateTime.fromISO(`${year}-12-31`, { zone: "utc" });
+  if (!cursor.isValid || !yearEnd.isValid || cursor > yearEnd) return [];
+  const windows: Array<{ start: string; end: string }> = [];
+  while (cursor <= yearEnd) {
+    const monthEnd = cursor.endOf("month");
+    const end: DateTime = monthEnd > yearEnd ? yearEnd : monthEnd;
+    windows.push({ start: cursor.toISODate()!, end: end.toISODate()! });
+    cursor = end.plus({ days: 1 });
+  }
+  return windows;
+}
+
+async function kobisMovieListRange(key: string, start: string, end: string): Promise<JsonObject[]> {
+  const rows: JsonObject[] = [];
+  for (let page = 1; page <= KOBIS_MAX_PAGES_PER_WINDOW; page++) {
+    const url = new URL("https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieList.json");
+    url.searchParams.set("key", key);
+    url.searchParams.set("openStartDt", start.replaceAll("-", ""));
+    url.searchParams.set("openEndDt", end.replaceAll("-", ""));
+    url.searchParams.set("itemPerPage", String(KOBIS_PAGE_SIZE));
+    url.searchParams.set("curPage", String(page));
+    const data = object((await getJson(url)).movieListResult);
+    if (!Array.isArray(data.movieList)) throw new Error("INVALID_PROVIDER_RESPONSE");
+    const pageRows = data.movieList.map(object);
+    rows.push(...pageRows);
+    if (pageRows.length < KOBIS_PAGE_SIZE) return rows;
+    if (page === KOBIS_MAX_PAGES_PER_WINDOW) {
+      if (start >= end) throw new Error("PROVIDER_PAGE_LIMIT");
+      const first = DateTime.fromISO(start, { zone: "utc" });
+      const last = DateTime.fromISO(end, { zone: "utc" });
+      const midpoint = first.plus({ days: Math.floor(last.diff(first, "days").days / 2) });
+      const split = midpoint.toISODate();
+      if (!split || split <= start || split >= end) throw new Error("PROVIDER_PAGE_LIMIT");
+      const nextDay = midpoint.plus({ days: 1 }).toISODate();
+      if (!nextDay) throw new Error("PROVIDER_PAGE_LIMIT");
+      return [
+        ...await kobisMovieListRange(key, start, split),
+        ...await kobisMovieListRange(key, nextDay, end),
+      ];
+    }
+  }
+  throw new Error("PROVIDER_PAGE_LIMIT");
+}
+
 /** KOBIS listings require confirmed major theatrical distributors in movie detail. */
 @Injectable()
 export class KobisAdapter implements ProviderAdapter {
@@ -73,18 +123,9 @@ export class KobisAdapter implements ProviderAdapter {
     const records = new Map<string, unknown>();
     const candidates = new Map<string, { title: string; day: string }>();
     for (const y of years) {
-      for (let page = 1; page <= 20; page++) {
-        const url = new URL("https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/searchMovieList.json");
-        url.searchParams.set("key", key);
-        url.searchParams.set("openStartDt", String(y));
-        url.searchParams.set("openEndDt", String(y));
-        url.searchParams.set("itemPerPage", "100");
-        url.searchParams.set("curPage", String(page));
-        const data = object((await getJson(url)).movieListResult);
-        const items = data.movieList;
-        if (!Array.isArray(items)) throw new Error("INVALID_PROVIDER_RESPONSE");
-        for (const row of items) {
-          const movie = object(row);
+      for (const window of kobisMonthlyWindows(y)) {
+        const items = await kobisMovieListRange(key, window.start, window.end);
+        for (const movie of items) {
           const id = text(movie.movieCd);
           const title = text(movie.movieNm);
           const day = dateOnly(text(movie.openDt));
@@ -100,8 +141,6 @@ export class KobisAdapter implements ProviderAdapter {
           // The list reports companies without roles. Detail identifies actual distributors.
           candidates.set(id, { title, day });
         }
-        if (items.length < 100) break;
-        if (page === 20) throw new Error("PROVIDER_PAGE_LIMIT");
       }
     }
     const pending = [...candidates.entries()];
