@@ -5698,6 +5698,44 @@
         },
         "reviewedAt": "2026-11-17T06:20:12.715Z"
       }
+    },
+    {
+      "id": "9923979565bd170dd63f29734c349094cdebc1685330630a0ddb7b16c3144d04",
+      "source": "netflix",
+      "url": "https://about.netflix.com/ko/new-to-watch",
+      "itemKey": "netflix-video:83132023",
+      "firstSeenAt": "2026-12-07T06:50:29Z",
+      "lastSeenAt": "2026-12-07T06:50:29Z",
+      "revisions": [
+        {
+          "token": "2ab32fd552649406ef71026f47c8d952a8fdf79029b6fd6aa70b9e52f8a46bdf",
+          "hash": "ffbbb2602d48ef0c49cf7bf8e019df02adff43e25e048e433f1e6c7c6d7f990f",
+          "observedAt": "2026-12-07T06:50:29Z",
+          "headline": "NetflixKR verified account, 2026-11-24 11:05 KST: 김우빈 주연 <기프트>, 12월 5일 넷플릭스에서.",
+          "publishedRaw": "2026-11-24 11:05 KST",
+          "publishedAt": "2026-11-24T02:05:00.000Z"
+        }
+      ],
+      "review": {
+        "value": {
+          "id": "9923979565bd170dd63f29734c349094cdebc1685330630a0ddb7b16c3144d04",
+          "revision": "2ab32fd552649406ef71026f47c8d952a8fdf79029b6fd6aa70b9e52f8a46bdf",
+          "reviewer": "author-reviewed official sources 2026-12-07",
+          "title": "기프트",
+          "platform": "netflix",
+          "market": "KR",
+          "contentKind": "drama",
+          "premiereConfirmed": true,
+          "date": "2026-12-05",
+          "localTime": null,
+          "timeZone": null,
+          "seasonNumber": null,
+          "announcedYear": 2026,
+          "announcedPeriod": null,
+          "evidence": "NetflixKR verified account, 2026-11-24 11:05 KST: 김우빈 주연 <기프트>, 12월 5일 넷플릭스에서. https://x.com/NetflixKR/status/2125048005199897003 ; Netflix KR title 83132023 https://www.netflix.com/kr/title/83132023 ; TMDB tv/302987 season 1 date 2026-12-05 used only for identity/date corroboration. Netflix announcement gives no release time or season number."
+        },
+        "reviewedAt": "2026-12-07T06:50:29Z"
+      }
     }
   ],
   "attempts": {}
