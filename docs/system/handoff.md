@@ -1,3 +1,9 @@
+## OPS-07 · KOBIS 일일 수집 페이지 한도 복구 (2026-12-07)
+
+- KOBIS 연도 검색에서 `PROVIDER_PAGE_LIMIT`이 반복 발생했다. 월별 날짜 구간을 조회하고 20페이지(2,000건)에 닿으면 날짜를 재분할하도록 구현했다. 하루 초과는 실패로 남겨 불완전 결과를 게시하지 않는다.
+- Node24.22.3 전체 자체 검사 397/397, 별도 KOBIS/TVING/Netflix/TMDB 관련 회귀 19/19. 날짜 의존 테스트 범위는 고정했다. KOBIS fixture는 합성 데이터이며 실제 운영 DB/API 호출이 아니다.
+- 보호 branch `dev` 및 `main`의 PR 필수 `test` 검사에 따라 PR/merge/release 후 운영 KOBIS workflow를 수동 실행해 확인해야 한다. 원본 backend `docs/tasks/OPS-07-kobis-page-limit-recovery.md`, ADR-025. 계약/migration/acceptance/verdict 불변. 담당 해제 예정. 공통 revision SYNC-2026-12-07-OPS-07.
+
 ## OPS-06 · 전체 수동 수집과 예약 중복 판별 (2026-11-25)
 
 - 서울 당일 `main` 수동 전체 실행과 기본 브랜치 예약의 실제 완료 단계를 확인한 뒤 중복 예약을 생략하도록 개선했다. 단독 포스터·일부 백필·전체 실패·검사만 실행된 기록은 생략 근거에서 제외했다.
