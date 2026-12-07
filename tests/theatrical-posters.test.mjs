@@ -81,6 +81,30 @@ test('same-day rerelease by a different director does not match a new work', asy
   assert.equal(await findTheatricalPoster(movie, lookup, lookupKobis), null);
 });
 
+test('a stale KOBIS ID is reported and skipped without blocking other poster results', async () => {
+  const rows = [
+    { ...movie, contentId: 'valid', movieCode: '01' },
+    { ...movie, contentId: 'stale', movieCode: '02' },
+  ];
+  let writes = 0;
+  const pool = { async connect() { return { query: this.query, release() {} }; }, async query(sql, params) {
+    if (sql.includes('pg_try_advisory_xact_lock')) return { rows: [{ locked: true }] };
+    if (sql.includes('UPDATE content')) { writes++; return { rowCount: 1 }; }
+    return { rows: sql.includes('FROM content c') ? [] : rows };
+  } };
+  const lookupKobisWithStaleId = async (code) => code === '02'
+    ? { movieCd: 'wrong-id' }
+    : lookupKobis(code);
+  const report = await enrichTheatricalPosters({ pool, lookup: tmdb([detail(1, [kr()])]),
+    lookupKobis: lookupKobisWithStaleId, apply: true });
+  assert.equal(report.matched, 1);
+  assert.equal(report.staleKobisIds, 1);
+  assert.equal(report.lookupFailures, 0);
+  assert.equal(report.unmatched, 0);
+  assert.equal(report.updated, 1);
+  assert.equal(writes, 1);
+});
+
 test('dry run and repeat preserve existing posters while treating failed lookups separately', async () => {
   const rows = [
     { ...movie, contentId: 'one', movieCode: '01' },
@@ -108,7 +132,7 @@ test('dry run and repeat preserve existing posters while treating failed lookups
   };
   const dry = await enrichTheatricalPosters({ pool, lookup, lookupKobis });
   assert.deepEqual(dry, { mode: 'dry_run', total: 4, beforeWithPoster: 1, matched: 1,
-    ambiguousKobis: 1, lookupFailures: 1, lookupFailureCodes: { POSTER_LOOKUP_FAILED: 1 }, unmatched: 0, updated: 0 });
+    ambiguousKobis: 1, staleKobisIds: 0, lookupFailures: 1, lookupFailureCodes: { POSTER_LOOKUP_FAILED: 1 }, unmatched: 0, updated: 0 });
   assert.equal(writes, 0);
   assert.equal((await enrichTheatricalPosters({ pool, lookup, lookupKobis, apply: true })).updated, 1);
   assert.equal((await enrichTheatricalPosters({ pool, lookup, lookupKobis, apply: true })).updated, 0);

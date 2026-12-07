@@ -20,7 +20,7 @@ test("KOBIS preserves day-only KR theatrical date, ignores undated rows", async 
       assert.equal(normalize(records[0], {category:"movie",market:"KR"}).time.value, "2026-11-12");
     }, async url => url.pathname.includes("searchMovieInfo")
       ? ok({movieInfoResult:{movieInfo:{movieCd:"20260001",movieNm:"Sample",openDt:"20261112",typeNm:"장편",genres:[{genreNm:"액션"}],companys:[{companyNm:"월트디즈니컴퍼니코리아",companyPartNm:"배급사"}]}}})
-      : ok({ movieListResult: { movieList: [
+      : ok({ movieListResult: { totCnt: 2, movieList: [
       { movieCd:"20260001", movieNm:"Sample", openDt:"20261112", typeNm:"장편", genreAlt:"액션", companys:[{companyNm:"월트디즈니컴퍼니코리아"}] },
       { movieCd:"20260002", movieNm:"Unknown", openDt:"" },
     ] } }));
@@ -30,57 +30,50 @@ test("KOBIS preserves day-only KR theatrical date, ignores undated rows", async 
   }
 });
 
-test("KOBIS splits a dense date window after the page limit without dropping later pages", async () => {
+test("KOBIS follows totCnt beyond 20 pages using the documented year filter", async () => {
   const previous = process.env.KOBIS_API_KEY;
   process.env.KOBIS_API_KEY = "fake-test-key";
   const requests = [];
   try {
     await mockProvider(async () => {
-      const records = await new KobisAdapter().fetch({category:"movie",market:"KR"}, "daily");
+      const records = await new KobisAdapter().fetch({category:"movie",market:"KR"}, "backfill");
       assert.deepEqual(records.map(row => row.externalId), ["dense-window-hit"]);
       assert.equal(normalize(records[0], {category:"movie",market:"KR"}).time.value, "2026-11-20");
     }, async url => {
       if (url.pathname.includes("searchMovieInfo"))
         return ok({movieInfoResult:{movieInfo:{movieCd:"dense-window-hit",movieNm:"Recovered",openDt:"20261120",typeNm:"장편",genres:[{genreNm:"액션"}],companys:[{companyNm:"(주)쇼박스",companyPartNm:"배급사"}]}}});
-      const start = url.searchParams.get("openStartDt");
-      const end = url.searchParams.get("openEndDt");
+      const year = url.searchParams.get("openStartDt");
+      assert.equal(url.searchParams.get("openEndDt"), year);
+      assert.match(year, /^\d{4}$/);
       const page = Number(url.searchParams.get("curPage"));
-      requests.push({start,end,page});
-      if (start === "20261101" && end === "20261130") {
-        return ok({movieListResult:{movieList:Array.from({length:100},(_,n)=>({movieCd:`overflow-${page}-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))}});
-      }
-      if (start === "20261116" && end === "20261130") {
-        return ok({movieListResult:{movieList:[{movieCd:"dense-window-hit",movieNm:"Recovered",openDt:"20261120",typeNm:"장편",genreAlt:"액션",companys:[{companyNm:"쇼박스"}]}]}});
-      }
-      return ok({movieListResult:{movieList:[]}});
+      requests.push({year,page});
+      if (year !== "2026") return ok({movieListResult:{totCnt:0,movieList:[]}});
+      const movieList = page <= 20
+        ? Array.from({length:100},(_,n)=>({movieCd:`other-${page}-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))
+        : [{movieCd:"dense-window-hit",movieNm:"Recovered",openDt:"20261120",typeNm:"장편",genreAlt:"액션",companys:[{companyNm:"쇼박스"}]}];
+      return ok({movieListResult:{totCnt:2001,movieList}});
     });
-    assert.equal(requests.filter(row => row.start === "20261101" && row.end === "20261130").length, 20);
-    assert.ok(requests.some(row => row.start === "20261101" && row.end === "20261115"));
-    assert.ok(requests.some(row => row.start === "20261116" && row.end === "20261130"));
+    assert.equal(requests.filter(row => row.year === "2026").length, 21);
+    assert.deepEqual(requests.filter(row => row.year === "2026").map(row => row.page), Array.from({length:21},(_,i)=>i+1));
+    assert.ok(requests.every(row => row.year === "2026" || row.year === "2027"));
   } finally {
     if (previous === undefined) delete process.env.KOBIS_API_KEY;
     else process.env.KOBIS_API_KEY = previous;
   }
 });
 
-test("KOBIS keeps a one-day page overflow as an explicit provider failure", async () => {
+test("KOBIS keeps an implausible page count as an explicit provider failure", async () => {
   const previous = process.env.KOBIS_API_KEY;
   process.env.KOBIS_API_KEY = "fake-test-key";
   try {
     await mockProvider(async () => {
       await assert.rejects(
-        new KobisAdapter().fetch({category:"movie",market:"KR"}, "daily"),
+        new KobisAdapter().fetch({category:"movie",market:"KR"}, "backfill"),
         /PROVIDER_PAGE_LIMIT/,
       );
-    }, async url => {
-      const start = url.searchParams.get("openStartDt");
-      const end = url.searchParams.get("openEndDt");
-      if (start <= "20261120" && end >= "20261120") {
-        const page = Number(url.searchParams.get("curPage"));
-        return ok({movieListResult:{movieList:Array.from({length:100},(_,n)=>({movieCd:`overflow-${page}-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))}});
-      }
-      return ok({movieListResult:{movieList:[]}});
-    });
+    }, async url => url.searchParams.get("openStartDt") === "2026"
+      ? ok({movieListResult:{totCnt:50001,movieList:Array.from({length:100},(_,n)=>({movieCd:`overflow-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))}})
+      : ok({movieListResult:{totCnt:0,movieList:[]}}));
   } finally {
     if (previous === undefined) delete process.env.KOBIS_API_KEY;
     else process.env.KOBIS_API_KEY = previous;
@@ -97,7 +90,7 @@ test("KOBIS excludes independent, art, short and documentary titles without comm
       assert.deepEqual(rows.map(row => row.externalId), ["major"]);
     }, async url => url.pathname.includes("searchMovieInfo")
       ? ok({movieInfoResult:{movieInfo:{movieCd:url.searchParams.get("movieCd"),movieNm:"Mainstream",openDt:"20261120",typeNm:"장편",genreAlt:url.searchParams.get("movieCd")==="art"?"다큐멘터리":"액션",companys:[{companyNm:"(주)쇼박스",companyPartNm:url.searchParams.get("movieCd")==="art"?"제작사":"배급사"}]}}})
-      : ok({movieListResult:{movieList:[
+      : ok({movieListResult:{totCnt:4,movieList:[
       {movieCd:"major",movieNm:"Mainstream",openDt:"20261120",typeNm:"장편",genreAlt:"액션",companys:[{companyNm:"(주)쇼박스"}]},
       {movieCd:"indie",movieNm:"Independent",openDt:"20261120",typeNm:"장편",genreAlt:"드라마",companys:[{companyNm:"독립영화배급"}]},
       {movieCd:"art",movieNm:"Art",openDt:"20261120",typeNm:"장편",genreAlt:"다큐멘터리",companys:[{companyNm:"쇼박스"}]},
