@@ -5700,7 +5700,7 @@
       }
     },
     {
-      "id": "9923979565bd170dd63f29734c349094cdebc1685330630a0ddb7b16c3144d04",
+      "id": "204c8bada10aae5195d8fdd3b171798b6be3f5553736caecbf25afd2bb8734b0",
       "source": "netflix",
       "url": "https://about.netflix.com/ko/new-to-watch",
       "itemKey": "netflix-video:83132023",
@@ -5708,8 +5708,8 @@
       "lastSeenAt": "2026-12-07T06:50:29Z",
       "revisions": [
         {
-          "token": "2ab32fd552649406ef71026f47c8d952a8fdf79029b6fd6aa70b9e52f8a46bdf",
-          "hash": "ffbbb2602d48ef0c49cf7bf8e019df02adff43e25e048e433f1e6c7c6d7f990f",
+          "token": "76bb0a6d8db07a578504735b7a44471a3e0f4e92c79c05d7645f0a3b2f460437",
+          "hash": "a703d58b4c6b77e42d06aedc815c492cda9917ce947eeab9832852b1a6b1f834",
           "observedAt": "2026-12-07T06:50:29Z",
           "headline": "NetflixKR verified account, 2026-11-24 11:05 KST: 김우빈 주연 <기프트>, 12월 5일 넷플릭스에서.",
           "publishedRaw": "2026-11-24 11:05 KST",
@@ -5718,8 +5718,8 @@
       ],
       "review": {
         "value": {
-          "id": "9923979565bd170dd63f29734c349094cdebc1685330630a0ddb7b16c3144d04",
-          "revision": "2ab32fd552649406ef71026f47c8d952a8fdf79029b6fd6aa70b9e52f8a46bdf",
+          "id": "204c8bada10aae5195d8fdd3b171798b6be3f5553736caecbf25afd2bb8734b0",
+          "revision": "76bb0a6d8db07a578504735b7a44471a3e0f4e92c79c05d7645f0a3b2f460437",
           "reviewer": "author-reviewed official sources 2026-12-07",
           "title": "기프트",
           "platform": "netflix",
