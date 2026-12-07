@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectReleaseCandidates, combineEvidence, mergeCandidateState, refreshOfficialBindings } from '../scripts/collect-tmdb-release-candidates.mjs';
+import { collectReleaseCandidates as collectReleaseCandidatesRaw, combineEvidence, mergeCandidateState, refreshOfficialBindings } from '../scripts/collect-tmdb-release-candidates.mjs';
+const collectReleaseCandidates=(request,options={})=>collectReleaseCandidatesRaw(request,{months:['2026-11'],...options});
 
 const discovery = { rows: [{ type: 'tv', tmdbId: 100 }], coverage: [{ truncated: false, error: null }] };
 const official = { title: 'Synthetic', type: 'tv', tmdbId: 100, seasonNumber: 2, platform: 'netflix', market: 'KR', date: '2026-11-05',

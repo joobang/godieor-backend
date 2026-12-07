@@ -40,3 +40,4 @@ ADR에는 상태(proposed/accepted/superseded), 날짜, 실제 사용자 선택 
 - [023 2026 시작점 고정 백필과 영화 날짜 철회 재확인](023-2026-backfill-and-missing-date.md)
 
 - [024 제공처 일일 실행·실패 복구와 원천 ID 감사](024-provider-daily-source-audit.md)
+- [025 KOBIS 월별 범위와 초과 구간 재분할](025-kobis-bounded-date-pagination.md)

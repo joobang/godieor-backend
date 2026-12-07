@@ -30,6 +30,63 @@ test("KOBIS preserves day-only KR theatrical date, ignores undated rows", async 
   }
 });
 
+test("KOBIS splits a dense date window after the page limit without dropping later pages", async () => {
+  const previous = process.env.KOBIS_API_KEY;
+  process.env.KOBIS_API_KEY = "fake-test-key";
+  const requests = [];
+  try {
+    await mockProvider(async () => {
+      const records = await new KobisAdapter().fetch({category:"movie",market:"KR"}, "daily");
+      assert.deepEqual(records.map(row => row.externalId), ["dense-window-hit"]);
+      assert.equal(normalize(records[0], {category:"movie",market:"KR"}).time.value, "2026-11-20");
+    }, async url => {
+      if (url.pathname.includes("searchMovieInfo"))
+        return ok({movieInfoResult:{movieInfo:{movieCd:"dense-window-hit",movieNm:"Recovered",openDt:"20261120",typeNm:"장편",genres:[{genreNm:"액션"}],companys:[{companyNm:"(주)쇼박스",companyPartNm:"배급사"}]}}});
+      const start = url.searchParams.get("openStartDt");
+      const end = url.searchParams.get("openEndDt");
+      const page = Number(url.searchParams.get("curPage"));
+      requests.push({start,end,page});
+      if (start === "20261101" && end === "20261130") {
+        return ok({movieListResult:{movieList:Array.from({length:100},(_,n)=>({movieCd:`overflow-${page}-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))}});
+      }
+      if (start === "20261116" && end === "20261130") {
+        return ok({movieListResult:{movieList:[{movieCd:"dense-window-hit",movieNm:"Recovered",openDt:"20261120",typeNm:"장편",genreAlt:"액션",companys:[{companyNm:"쇼박스"}]}]}});
+      }
+      return ok({movieListResult:{movieList:[]}});
+    });
+    assert.equal(requests.filter(row => row.start === "20261101" && row.end === "20261130").length, 20);
+    assert.ok(requests.some(row => row.start === "20261101" && row.end === "20261115"));
+    assert.ok(requests.some(row => row.start === "20261116" && row.end === "20261130"));
+  } finally {
+    if (previous === undefined) delete process.env.KOBIS_API_KEY;
+    else process.env.KOBIS_API_KEY = previous;
+  }
+});
+
+test("KOBIS keeps a one-day page overflow as an explicit provider failure", async () => {
+  const previous = process.env.KOBIS_API_KEY;
+  process.env.KOBIS_API_KEY = "fake-test-key";
+  try {
+    await mockProvider(async () => {
+      await assert.rejects(
+        new KobisAdapter().fetch({category:"movie",market:"KR"}, "daily"),
+        /PROVIDER_PAGE_LIMIT/,
+      );
+    }, async url => {
+      const start = url.searchParams.get("openStartDt");
+      const end = url.searchParams.get("openEndDt");
+      if (start <= "20261120" && end >= "20261120") {
+        const page = Number(url.searchParams.get("curPage"));
+        return ok({movieListResult:{movieList:Array.from({length:100},(_,n)=>({movieCd:`overflow-${page}-${n}`,movieNm:"Other",openDt:"20261120",companys:[]}))}});
+      }
+      return ok({movieListResult:{movieList:[]}});
+    });
+  } finally {
+    if (previous === undefined) delete process.env.KOBIS_API_KEY;
+    else process.env.KOBIS_API_KEY = previous;
+  }
+});
+
 
 test("KOBIS excludes independent, art, short and documentary titles without commercial distribution", async () => {
   const saved = process.env.KOBIS_API_KEY;

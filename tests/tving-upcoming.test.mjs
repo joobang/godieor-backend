@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {upcomingPrograms,collectUpcoming,upcomingLineup} from '../scripts/collect-tving-upcoming.mjs';
+import {upcomingPrograms,collectUpcoming as collectUpcomingRaw,upcomingLineup} from '../scripts/collect-tving-upcoming.mjs';
+const collectUpcoming=(request,fetcher,options={})=>collectUpcomingRaw(request,fetcher,{months:['2026-11'],...options});
 const next=(p)=>'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:p}})+'</script>';
 const home=(items=[{code:'P100',title:'가상 신작'}])=>next({bands:[{bandName:'공개 예정 콘텐츠',items}]});
 const program=(patch={})=>next({programCode:'P100',programName:'가상 신작',openText:'11월 18일 공개',contentInfo:{code:'E200',program_code:'P100',broad_dt:'20261116',actor:['배우 A','배우 B'],category_name:'드라마'},...patch});
