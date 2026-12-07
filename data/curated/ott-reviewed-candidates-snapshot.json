@@ -5736,6 +5736,44 @@
         },
         "reviewedAt": "2026-12-07T06:50:29Z"
       }
+    },
+    {
+      "id": "680a50908353a41752c01bd1194aaa9a3f6caafcf1dd64046bf42dc2aa22a9c9",
+      "source": "tving",
+      "url": "https://www.tving.com/contents/P001793412",
+      "itemKey": "lineup:0465a9090ad1c21debb7df1296f7ebbc777b5b4e00a99e62b892a8ad4df6489c",
+      "firstSeenAt": "2026-12-07T08:00:41Z",
+      "lastSeenAt": "2026-12-07T08:00:41Z",
+      "revisions": [
+        {
+          "token": "739880efcd4d5fd4064131a72e50c81b6f1badde7dba4595b11f776fc6916b2a",
+          "hash": "260b63ec4d330610d9362037830decce8eb851fee15e94a559cd76bd5127e327",
+          "observedAt": "2026-12-07T08:00:41Z",
+          "headline": "기프트 — TVING 공식 프로그램 / TVING Ads 12월 5일 일정",
+          "publishedRaw": null,
+          "publishedAt": null
+        }
+      ],
+      "review": {
+        "value": {
+          "id": "680a50908353a41752c01bd1194aaa9a3f6caafcf1dd64046bf42dc2aa22a9c9",
+          "revision": "739880efcd4d5fd4064131a72e50c81b6f1badde7dba4595b11f776fc6916b2a",
+          "reviewer": "author-reviewed official sources 2026-12-07",
+          "title": "기프트",
+          "platform": "tving",
+          "market": "KR",
+          "contentKind": "drama",
+          "premiereConfirmed": true,
+          "date": "2026-12-05",
+          "localTime": null,
+          "timeZone": null,
+          "seasonNumber": null,
+          "announcedYear": 2026,
+          "announcedPeriod": null,
+          "evidence": "TVING Ads 공식 신작 카드 2026-12-05와 TVING 공식 프로그램 P001793412 제목·출연자(김우빈, 서은수)·1/2화 목록을 대조. Ads는 TVING/Wavve 합동이므로 날짜만 반영. TVING 페이지가 방영과 시청 가능 시점 차이를 안내하므로 공개 시각·시즌은 null. https://www.tvingads.com/content ; https://www.tving.com/contents/P001793412"
+        },
+        "reviewedAt": "2026-12-07T08:00:41Z"
+      }
     }
   ],
   "attempts": {}
