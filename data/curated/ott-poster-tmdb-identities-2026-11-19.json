@@ -1,6 +1,6 @@
 {
-  "verifiedAt": "2026-11-19",
-  "evidence": "TMDB /movie/{id} or /tv/{id} detail title and poster verified; Netflix official canonical English titles for 2026-11-20 and 2026-11-24 matched the same TMDB English titles; platform/date/kind come from already reviewed KR event; no premiere date inferred from TMDB",
+  "verifiedAt": "2026-12-08",
+  "evidence": "TMDB /movie/{id} or /tv/{id} detail title and poster verified; Netflix official canonical English titles for 2026-11-20 and 2026-11-24 matched the same TMDB English titles; platform/date/kind come from already reviewed KR event; no premiere date inferred from TMDB; Gift: TMDB TV 302987 detail title and Korean poster verified on 2026-12-08; Korean date/platform are taken from already reviewed Netflix and TVING events, not inferred from TMDB",
   "items": [
     {
       "title": "고르돈",
@@ -180,6 +180,26 @@
       "tmdbKind": "movie",
       "tmdbId": 1823449,
       "tmdbTitle": "The Tupac Tapes With Angie Martinez",
+      "identityVerified": true
+    },
+    {
+      "title": "기프트",
+      "date": "2026-12-05",
+      "platform": "netflix",
+      "eventKind": "drama",
+      "tmdbKind": "tv",
+      "tmdbId": 302987,
+      "tmdbTitle": "기프트",
+      "identityVerified": true
+    },
+    {
+      "title": "기프트",
+      "date": "2026-12-05",
+      "platform": "tving",
+      "eventKind": "drama",
+      "tmdbKind": "tv",
+      "tmdbId": 302987,
+      "tmdbTitle": "기프트",
       "identityVerified": true
     }
   ]
